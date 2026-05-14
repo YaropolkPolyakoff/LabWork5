@@ -11,22 +11,34 @@ using System.Threading.Tasks;
 
 namespace group
 {
+    public delegate void GroupOverflowHandler(string groupName, int maxCapacity);
+    
     public abstract class Group
     {
         private List<Student> students = new List<Student>();
         public string Name { get; set; }
         public int Capacity { get; set; }
-        public int Count { get; set; }
+        public int Count { get; private set; }
+        
+        public event GroupOverflowHandler GroupOverflow;
+        
         public Group(string name, int capacity)
         {
             Name = name;
             Capacity = capacity;
+            Count = 0;
         }
         public void AddNewGroupMembers(Student student)
         {
-            students.Add(student);
-            Count ++;
-            if (Count > Capacity) { university.OverCrowdInGroupDetected(); } 
+            if (Count >= Capacity)
+            {
+                GroupOverflow?.Invoke(Name, Capacity);
+            }
+            else
+            {
+                students.Add(student);
+                Count++;
+            }
         }
     }
 }

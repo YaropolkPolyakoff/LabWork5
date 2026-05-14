@@ -6,6 +6,7 @@ using room;
 using group;
 using student;
 using System;
+using logger;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -17,7 +18,7 @@ using iPerformable;
 namespace university
 {
     public delegate void UniversityEvent();
-    public delegate void LogesEvent();
+    
     public class University
     {
         public string Name { get; set; }
@@ -27,12 +28,14 @@ namespace university
         private List<IEvacuatable> evacuatables = new List<IEvacuatable>();
         private List<Person> persons = new List<Person>();
         private List<Group> groups = new List<Group>();
-
+        private Logger logger;
+        
         public event UniversityEvent UniversityEvent;
-        public event LogesEvent LogesEvent;
+        
         public University(string name)
         {
             Name = name;
+            logger = new Logger();
             ComputerClassRoom A453 = new ComputerClassRoom("Аудитория 453", 25);
             LectureHall A440 = new LectureHall("Аудитория 440", 100);
             AddRoom(A453);
@@ -43,10 +46,14 @@ namespace university
             rooms.Add(room);
             evacuatables.Add(room);
         }
-        private void AddGroup(Group group)
+        
+        public void AddGroup(Group group)
         {
             groups.Add(group);
+            // Subscribe logger to group overflow event
+            group.GroupOverflow += logger.LogGroupOverflow;
         }
+        
         public void AddPerson(Person person)
         {
             persons.Add(person);
@@ -65,6 +72,10 @@ namespace university
             {
                 evacuatables.Add(evacuatable);
             }
+            
+            // Subscribe logger to person birth date change events
+            person.BirthDateChangeSuccess += logger.LogBirthDateChangeSuccess;
+            person.BirthDateChangeError += logger.LogBirthDateChangeError;
         }
         private void ChangeDayState(bool isStudyDay)
         {
@@ -102,20 +113,6 @@ namespace university
         {
             Console.WriteLine("Пары закончились!");
             universityEvent();
-        }
-
-        private void logesEvent()
-        {
-            if (LogesEvent != null)
-            {
-                LogesEvent();
-            }
-        }
-
-        public void OverCrowdInGroupDetected()
-        {
-            Console.WriteLine("Обнаружена превышенность в группе в университете");
-            logesEvent();
         }
 
         public void DoWork()

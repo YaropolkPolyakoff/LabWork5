@@ -6,7 +6,9 @@ using System.Threading.Tasks;
 
 namespace person
 {
-    
+    public delegate void BirthDateChangeSuccessHandler(string personName, DateTime newDate);
+    public delegate void BirthDateChangeErrorHandler(string personName, string errorMessage);
+
     public abstract class Person
     {
         public string Name { get; set; }
@@ -30,19 +32,37 @@ namespace person
         }
         public DateTime? admisionDate;
         public DateTime? birthDate;
+        
+        public event BirthDateChangeSuccessHandler BirthDateChangeSuccess;
+        public event BirthDateChangeErrorHandler BirthDateChangeError;
+        
         public DateTime? BirthDate
         {
             get { return birthDate; }
             set
             {
-                if (value > DateTime.Now)
+                try
                 {
-                    throw new ArgumentException("Дата рождения не может быть в будущем!");
+                    if (value > DateTime.Now)
+                    {
+                        string errorMsg = "Дата рождения не может быть в будущем!";
+                        BirthDateChangeError?.Invoke(Name, errorMsg);
+                        return;
+                    }
+                    if (BirthDate != null)
+                    {
+                        string errorMsg = "Дата рождения уже заполнена!";
+                        BirthDateChangeError?.Invoke(Name, errorMsg);
+                    }
+                    else
+                    {
+                        birthDate = value;
+                        BirthDateChangeSuccess?.Invoke(Name, value.Value);
+                    }
                 }
-                if (BirthDate != null) { Console.WriteLine("Дата рождения уже заполнено!"); }
-                else
+                catch (Exception ex)
                 {
-                    birthDate = value;
+                    BirthDateChangeError?.Invoke(Name, ex.Message);
                 }
             }
         }
